@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>胡地 v79–v81 對戰勝率報告</title>
+<style>
+  .rpt {
+    --surface-page:  #f9f9f7;
+    --surface-card:  #fcfcfb;
+    --ink-primary:   #0b0b0b;
+    --ink-secondary: #52514e;
+    --ink-muted:     #898781;
+    --gridline:      #e1e0d9;
+    --border:        rgba(11,11,11,0.10);
+    --blue-rgb:      42,120,214;
+    --red-rgb:       227,73,72;
+    --mid:           #f0efec;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) .rpt {
+      --surface-page:  #0d0d0d;
+      --surface-card:  #1a1a19;
+      --ink-primary:   #ffffff;
+      --ink-secondary: #c3c2b7;
+      --ink-muted:     #898781;
+      --gridline:      #2c2c2a;
+      --border:        rgba(255,255,255,0.10);
+      --blue-rgb:      57,135,229;
+      --red-rgb:       230,103,103;
+      --mid:           #383835;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] .rpt {
+    --surface-page:  #0d0d0d;
+    --surface-card:  #1a1a19;
+    --ink-primary:   #ffffff;
+    --ink-secondary: #c3c2b7;
+    --ink-muted:     #898781;
+    --gridline:      #2c2c2a;
+    --border:        rgba(255,255,255,0.10);
+    --blue-rgb:      57,135,229;
+    --red-rgb:       230,103,103;
+    --mid:           #383835;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+
+  .rpt {
+    font-family: system-ui, -apple-system, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", "Segoe UI", sans-serif;
+    background: var(--surface-page);
+    color: var(--ink-primary);
+    min-height: 100vh;
+    padding: 48px 24px 80px;
+    line-height: 1.5;
+  }
+
+  .rpt-inner {
+    max-width: 980px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 40px;
+  }
+
+  /* ---------- header ---------- */
+  .eyebrow {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    margin: 0 0 8px;
+  }
+  h1 {
+    font-size: 30px;
+    font-weight: 700;
+    margin: 0 0 6px;
+    text-wrap: balance;
+    letter-spacing: -0.01em;
+  }
+  .subhead {
+    font-size: 15px;
+    color: var(--ink-secondary);
+    margin: 0;
+    max-width: 65ch;
+  }
+
+  /* ---------- version summary tiles ---------- */
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+  }
+  .tile {
+    background: var(--surface-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .tile-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+  .tile-ver {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    color: var(--ink-secondary);
+  }
+  .tile-n {
+    font-size: 12px;
+    color: var(--ink-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .tile-figure {
+    font-size: 34px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+  }
+  .tile-record {
+    font-size: 12px;
+    color: var(--ink-muted);
+    font-variant-numeric: tabular-nums;
+    margin-top: -6px;
+  }
+  .tile-split {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 4px;
+    padding-top: 10px;
+    border-top: 1px solid var(--gridline);
+  }
+  .split-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--ink-secondary);
+  }
+  .split-label { width: 32px; flex: none; color: var(--ink-muted); }
+  .split-bar-track {
+    flex: 1;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--gridline);
+    position: relative;
+    overflow: hidden;
+  }
+  .split-bar-fill {
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    border-radius: 3px;
+  }
+  .split-mid {
+    position: absolute;
+    left: 50%; top: -2px; bottom: -2px;
+    width: 1px;
+    background: var(--border);
+  }
+  .split-val {
+    width: 68px;
+    flex: none;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-primary);
+    font-weight: 600;
+  }
+
+  /* ---------- version tables ---------- */
+  .version-block {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .version-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .version-title {
+    font-size: 18px;
+    font-weight: 700;
+  }
+  .version-meta {
+    font-size: 12.5px;
+    color: var(--ink-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .table-scroll {
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface-card);
+  }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    min-width: 720px;
+    font-size: 13.5px;
+  }
+  thead th {
+    text-align: left;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--gridline);
+    white-space: nowrap;
+  }
+  thead th.num { text-align: right; }
+  tbody td {
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--gridline);
+    white-space: nowrap;
+    vertical-align: middle;
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr.total-row td {
+    border-top: 1px solid var(--border);
+    border-bottom: none;
+    font-weight: 700;
+    background: color-mix(in srgb, var(--ink-primary) 4%, transparent);
+  }
+  td.deck {
+    color: var(--ink-primary);
+    font-weight: 500;
+  }
+  td.stat {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .cell-wrap {
+    display: inline-flex;
+    align-items: baseline;
+    justify-content: flex-end;
+    gap: 6px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    min-width: 88px;
+  }
+  .cell-wl { color: var(--ink-secondary); }
+  .cell-pct { font-weight: 700; color: var(--ink-primary); min-width: 3.4em; text-align: right; }
+  .cell-dash { color: var(--ink-muted); padding: 3px 8px; }
+
+  td.total-col { min-width: 190px; }
+  .bar-cell {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    justify-content: flex-end;
+  }
+  .bar-track {
+    width: 96px;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--gridline);
+    position: relative;
+    overflow: hidden;
+    flex: none;
+  }
+  .bar-fill {
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    border-radius: 3px;
+  }
+  .bar-mid {
+    position: absolute;
+    left: 50%; top: -3px; bottom: -3px;
+    width: 1px;
+    background: var(--border);
+  }
+  .bar-pct {
+    font-weight: 700;
+    min-width: 3.6em;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .bar-wl {
+    color: var(--ink-muted);
+    font-size: 12px;
+    min-width: 3.6em;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .legend {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    flex-wrap: wrap;
+    font-size: 12px;
+    color: var(--ink-muted);
+  }
+  .legend-swatch {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .legend-chip {
+    width: 22px; height: 8px; border-radius: 4px;
+    display: inline-block;
+  }
+
+  footer.rpt-foot {
+    font-size: 12px;
+    color: var(--ink-muted);
+    text-align: center;
+    padding-top: 8px;
+  }
+
+  @media (max-width: 720px) {
+    .tiles { grid-template-columns: 1fr; }
+  }
+</style>
+
+
+</head>
+<body>
+<div class="rpt">
+  <div class="rpt-inner">
+    <header>
+      <p class="eyebrow">胡地 (Alakazam) · 提交紀錄分析</p>
+      <h1>v79 → v81 各牌組對戰勝率</h1>
+      <p class="subhead">依對手牌組與先後攻拆分三個版本的合併對戰紀錄(同版本多次 submission 已合併計算)。色底深淺代表勝率偏離五成的幅度與樣本量;藍偏勝、紅偏敗。</p>
+    </header>
+
+    <section class="tiles" id="tiles"></section>
+
+    <section class="legend">
+      <span class="legend-swatch"><span class="legend-chip" style="background:rgba(var(--blue-rgb),0.55)"></span>勝率 &gt; 50%(藍,愈深樣本愈多)</span>
+      <span class="legend-swatch"><span class="legend-chip" style="background:rgba(var(--red-rgb),0.55)"></span>勝率 &lt; 50%(紅,愈深樣本愈多)</span>
+      <span class="legend-swatch">— 表示該版本無此先/後攻樣本</span>
+    </section>
+
+    <div id="versions"></div>
+
+    <footer class="rpt-foot">資料來源:alakazam/v79–v81_games.json + replay.json(analyze_matchups.py)</footer>
+  </div>
+</div>
+
+<script>
+(function () {
+  const DATA = [
+    {
+      ver: "v81", games: 122, win: 66, wr: 54.1,
+      firstTotal: { w: 43, l: 28 }, secondTotal: { w: 23, l: 28 },
+      rows: [
+        ["胡地 (Alakazam) - 鏡像戰", [13,7], [3,7]],
+        ["路卡利歐ex (Lucario)", [6,4], [9,5]],
+        ["瑪俐長毛巨魔ex (Grimmsnarl)", [3,8], [2,8]],
+        ["鋁鋼橋龍ex (Archaludon)", [8,3], null],
+        ["岩殿居蟹 (Crustle)", [4,3], [1,1]],
+        ["多龍巴魯托ex (Dragapult)", [1,1], [3,2]],
+        ["超級寶石海星ex (Mega Starmie)", [0,1], [0,2]],
+        ["厄鬼椪大竺葵 (Ogerpon+Meganium)", [1,0], [2,0]],
+        ["竹蘭烈咬陸鯊ex (Cynthia's Garchomp)", [3,0], null],
+        ["莉莉艾皮皮ex禮盒 (Lillie's Clefairy)", [1,0], [1,1]],
+        ["赫普朽木妖 (Hop's Trevenant)", [1,0], [0,1]],
+        ["暴雪王 (Abomasnow)", [1,0], [1,0]],
+        ["火箭隊超夢ex (Rocket's Mewtwo)", [1,0], [0,1]],
+        ["雄偉牙 (Great Tusk)", null, [1,0]],
+        ["奇樹電肚蛙ex (Iono+Bellibolt)", [0,1], null]
+      ]
+    },
+    {
+      ver: "v80", games: 65, win: 39, wr: 60.0,
+      firstTotal: { w: 28, l: 16 }, secondTotal: { w: 11, l: 10 },
+      rows: [
+        ["胡地 (Alakazam) - 鏡像戰", [2,5], [5,4]],
+        ["多龍巴魯托ex (Dragapult)", [6,1], [1,0]],
+        ["瑪俐長毛巨魔ex (Grimmsnarl)", [1,4], [0,2]],
+        ["路卡利歐ex (Lucario)", [5,0], [1,1]],
+        ["厄鬼椪大竺葵 (Ogerpon+Meganium)", [3,0], [0,2]],
+        ["暴雪王 (Abomasnow)", [2,1], [2,0]],
+        ["鋁鋼橋龍ex (Archaludon)", [3,2], null],
+        ["岩殿居蟹 (Crustle)", [2,0], [1,1]],
+        ["赫普朽木妖 (Hop's Trevenant)", [1,2], null],
+        ["超級寶石海星ex (Mega Starmie)", [2,0], null],
+        ["竹蘭烈咬陸鯊ex (Cynthia's Garchomp)", [1,0], null],
+        ["火箭隊超夢ex (Rocket's Mewtwo)", [0,1], null],
+        ["莉莉艾皮皮ex禮盒 (Lillie's Clefairy)", null, [1,0]]
+      ]
+    },
+    {
+      ver: "v79", games: 87, win: 49, wr: 56.3,
+      firstTotal: { w: 30, l: 25 }, secondTotal: { w: 19, l: 13 },
+      rows: [
+        ["路卡利歐ex (Lucario)", [5,3], [10,2]],
+        ["胡地 (Alakazam) - 鏡像戰", [5,5], [2,2]],
+        ["鋁鋼橋龍ex (Archaludon)", [5,4], null],
+        ["瑪俐長毛巨魔ex (Grimmsnarl)", [2,3], [0,3]],
+        ["岩殿居蟹 (Crustle)", [5,0], [2,1]],
+        ["多龍巴魯托ex (Dragapult)", [2,4], [0,1]],
+        ["超級寶石海星ex (Mega Starmie)", [3,2], [1,0]],
+        ["赫普朽木妖 (Hop's Trevenant)", [1,1], [1,1]],
+        ["瑪俐長毛巨魔ex (Marnie's Grimmsnarl)", [0,1], [1,0]],
+        ["奇樹電肚蛙ex (Iono+Bellibolt)", [1,1], null],
+        ["雄偉牙 (Great Tusk)", null, [0,2]],
+        ["竹蘭烈咬陸鯊ex (Cynthia's Garchomp)", null, [1,0]],
+        ["未知/其他", [1,0], null],
+        ["厄鬼椪大竺葵 (Ogerpon+Meganium)", null, [0,1]],
+        ["火箭隊超夢ex (Rocket's Mewtwo)", [0,1], null],
+        ["暴雪王 (Abomasnow)", null, [1,0]]
+      ]
+    }
+  ];
+
+  function wl(pair) {
+    if (!pair) return null;
+    const [w, l] = pair;
+    const n = w + l;
+    return { w, l, n, pct: n ? (w / n * 100) : 0 };
+  }
+
+  function tintStyle(rec) {
+    if (!rec) return "";
+    const conf = Math.min(rec.n / 8, 1);
+    const strength = Math.abs(rec.pct - 50) / 50;
+    const alpha = 0.10 + strength * 0.55 * conf;
+    const rgb = rec.pct >= 50 ? "var(--blue-rgb)" : "var(--red-rgb)";
+    return `background: rgba(${rgb}, ${alpha.toFixed(3)});`;
+  }
+
+  function cell(pair) {
+    const rec = wl(pair);
+    if (!rec) return `<td class="stat"><span class="cell-dash">—</span></td>`;
+    return `<td class="stat"><span class="cell-wrap" style="${tintStyle(rec)}">
+      <span class="cell-wl">${rec.w}-${rec.l}</span><span class="cell-pct">${Math.round(rec.pct)}%</span>
+    </span></td>`;
+  }
+
+  function barCell(pair) {
+    const rec = wl(pair);
+    if (!rec) return `<td class="total-col"><span class="cell-dash">—</span></td>`;
+    const rgb = rec.pct >= 50 ? "var(--blue-rgb)" : "var(--red-rgb)";
+    const fillLeft = rec.pct >= 50 ? 50 : rec.pct;
+    const fillWidth = Math.abs(rec.pct - 50);
+    return `<td class="total-col"><div class="bar-cell">
+      <span class="bar-wl">${rec.w}-${rec.l}</span>
+      <div class="bar-track">
+        <div class="bar-mid"></div>
+        <div class="bar-fill" style="left:${fillLeft}%; width:${fillWidth}%; background:rgb(${rgb});"></div>
+      </div>
+      <span class="bar-pct">${rec.pct.toFixed(0)}%</span>
+    </div></td>`;
+  }
+
+  function sumPair(a, b) {
+    if (!a && !b) return null;
+    const aw = a ? a[0] : 0, al = a ? a[1] : 0;
+    const bw = b ? b[0] : 0, bl = b ? b[1] : 0;
+    return [aw + bw, al + bl];
+  }
+
+  // ---- stat tiles ----
+  const tiles = document.getElementById("tiles");
+  tiles.innerHTML = DATA.map(v => {
+    const fRec = wl([v.firstTotal.w, v.firstTotal.l]);
+    const sRec = wl([v.secondTotal.w, v.secondTotal.l]);
+    const barRow = (label, rec) => {
+      if (!rec) return "";
+      const rgb = rec.pct >= 50 ? "var(--blue-rgb)" : "var(--red-rgb)";
+      const fillLeft = rec.pct >= 50 ? 50 : rec.pct;
+      const fillWidth = Math.abs(rec.pct - 50);
+      return `<div class="split-row">
+        <span class="split-label">${label}</span>
+        <div class="split-bar-track">
+          <div class="split-mid"></div>
+          <div class="split-bar-fill" style="left:${fillLeft}%; width:${fillWidth}%; background:rgb(${rgb});"></div>
+        </div>
+        <span class="split-val">${rec.w}-${rec.l} (${rec.pct.toFixed(0)}%)</span>
+      </div>`;
+    };
+    return `<div class="tile">
+      <div class="tile-top">
+        <span class="tile-ver">${v.ver}</span>
+        <span class="tile-n">${v.games} 局</span>
+      </div>
+      <div>
+        <div class="tile-figure">${v.wr.toFixed(1)}%</div>
+        <div class="tile-record">總計 ${v.win}-${v.games - v.win}</div>
+      </div>
+      <div class="tile-split">
+        ${barRow("先攻", fRec)}
+        ${barRow("後攻", sRec)}
+      </div>
+    </div>`;
+  }).join("");
+
+  // ---- version tables ----
+  const versions = document.getElementById("versions");
+  versions.innerHTML = DATA.map(v => {
+    const rowsHtml = v.rows.map(([name, first, second]) => `
+      <tr>
+        <td class="deck">${name}</td>
+        ${cell(first)}
+        ${cell(second)}
+        ${barCell(sumPair(first, second))}
+      </tr>`).join("");
+
+    return `<div class="version-block">
+      <div class="version-head">
+        <span class="version-title">${v.ver}</span>
+        <span class="version-meta">${v.games} 局 · 勝 ${v.win} 敗 ${v.games - v.win} · 合計勝率 ${v.wr.toFixed(1)}%</span>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>對手牌組</th>
+              <th class="num">先攻(勝-敗)</th>
+              <th class="num">後攻(勝-敗)</th>
+              <th class="num">合計</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rowsHtml}
+            <tr class="total-row">
+              <td class="deck">合計</td>
+              ${cell([v.firstTotal.w, v.firstTotal.l])}
+              ${cell([v.secondTotal.w, v.secondTotal.l])}
+              ${barCell(sumPair([v.firstTotal.w, v.firstTotal.l], [v.secondTotal.w, v.secondTotal.l]))}
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+  }).join("");
+})();
+</script>
+
+</body>
+</html>
